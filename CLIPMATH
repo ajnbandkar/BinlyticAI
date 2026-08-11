@@ -1,0 +1,2076 @@
+# A Mathematical Framework for Uncertainty-Aware Multimodal Waste Classification in Binlytic AI
+
+**Project:** Binlytic AI  
+**Document type:** Technical mathematical paper  
+**Purpose:** Formalization of the perception, rejection, temporal-consensus, and fallback mechanisms used in an intelligent waste-sorting system.
+
+---
+
+## Abstract
+
+Binlytic AI is an uncertainty-aware waste-classification and routing system designed for smart waste-management environments. Rather than treating image recognition as a simple maximum-score classification problem, Binlytic models the decision process as a sequence of geometric, statistical, and logical filters operating on a shared vision-language embedding space. This paper develops a mathematical formulation of that architecture.
+
+An input image is mapped by a contrastively trained vision encoder into a normalized feature vector on a high-dimensional unit hypersphere. Candidate waste categories are represented by normalized text-derived prototype vectors in the same latent space. Classification is performed through cosine similarity, interpreted geometrically as angular proximity. A sequence of rejection mechanisms then determines whether the largest similarity score is sufficiently absolute, sufficiently separated from competing hypotheses, semantically consistent, and temporally stable. The accepted category is further mapped into a waste stream using a routing function. If the visual evidence remains underdetermined, control is transferred to a voice-assisted fallback system rather than forcing a low-confidence decision.
+
+The resulting architecture can be viewed as a selective classifier with abstention, combining metric learning, margin-based decision theory, temporal ensemble voting, and rule-constrained semantic inference. The formulation developed here explains why Binlytic does not interpret raw similarity as a conventional percentage probability and why explicit rejection regions are necessary in safety-sensitive physical classification.
+
+---
+
+## 1. System Model
+
+Let an observed waste item at time \(t\) be represented by an RGB image
+
+\[
+I_t \in \mathbb{R}^{H \times W \times 3}.
+\]
+
+A visual encoder
+
+\[
+f_I : \mathbb{R}^{H \times W \times 3} \rightarrow \mathbb{R}^{d}
+\]
+
+maps the image into a \(d\)-dimensional latent representation. In the Binlytic prototype, this role is fulfilled by a CLIP-family vision encoder.
+
+For each semantic waste category \(c_i\), a textual description \(T_i\) is passed through a text encoder
+
+\[
+f_T : \mathcal{T} \rightarrow \mathbb{R}^{d}.
+\]
+
+Thus,
+
+\[
+x_t = f_I(I_t),
+\qquad
+p_i = f_T(T_i).
+\]
+
+The vectors \(x_t\) and \(p_i\) occupy a shared semantic feature space.
+
+Before comparison, the vectors are normalized:
+
+\[
+\hat{x}_t = \frac{x_t}{\|x_t\|_2},
+\qquad
+\hat{p}_i = \frac{p_i}{\|p_i\|_2}.
+\]
+
+Therefore,
+
+\[
+\|\hat{x}_t\|_2 = \|\hat{p}_i\|_2 = 1.
+\]
+
+The classification problem is consequently transformed into a geometric search over the unit hypersphere
+
+\[
+S^{d-1}
+=
+\left\{
+z \in \mathbb{R}^d :
+\|z\|_2 = 1
+\right\}.
+\]
+
+---
+
+## 2. Semantic Similarity as Angular Geometry
+
+For every category prototype \(p_i\), Binlytic computes the cosine similarity
+
+\[
+s_i(t)
+=
+\frac{x_t^\top p_i}
+{\|x_t\|_2 \|p_i\|_2}.
+\]
+
+Because both vectors are normalized,
+
+\[
+s_i(t)
+=
+\hat{x}_t^\top \hat{p}_i.
+\]
+
+By the Euclidean inner-product identity,
+
+\[
+\hat{x}_t^\top \hat{p}_i
+=
+\cos \theta_i,
+\]
+
+where \(\theta_i\) is the angle between the image embedding and the \(i\)-th category prototype.
+
+Hence,
+
+\[
+s_i(t) = \cos\theta_i,
+\qquad
+s_i(t)\in[-1,1].
+\]
+
+The predicted semantic category prior to rejection is
+
+\[
+\hat{c}_t
+=
+\operatorname*{arg\,max}_{i}
+s_i(t).
+\]
+
+Equivalently,
+
+\[
+\hat{c}_t
+=
+\operatorname*{arg\,min}_{i}
+\theta_i.
+\]
+
+Thus the classifier is mathematically a nearest-prototype classifier under angular distance.
+
+Define angular distance
+
+\[
+d_{\angle}(x,p)
+=
+\arccos
+\left(
+\frac{x^\top p}{\|x\|_2\|p\|_2}
+\right).
+\]
+
+Then
+
+\[
+\hat{c}_t
+=
+\operatorname*{arg\,min}_i
+d_{\angle}(x_t,p_i).
+\]
+
+---
+
+## 3. Why a Similarity Value Is Not a Percentage Probability
+
+A similarity such as
+
+\[
+s_i = 0.31
+\]
+
+does **not** mean that the system is \(31\%\) confident.
+
+The value \(0.31\) is a geometric inner product. It indicates the degree of directional alignment between two normalized latent vectors.
+
+In particular,
+
+\[
+s_i = 0.31
+\Rightarrow
+\theta_i = \arccos(0.31).
+\]
+
+Numerically,
+
+\[
+\theta_i \approx 71.94^\circ.
+\]
+
+The score is therefore fundamentally an angular measurement in a learned latent space.
+
+A probability distribution would instead require a normalization operation such as
+
+\[
+P(c_i\mid I)
+=
+\frac{e^{z_i}}
+{\sum_j e^{z_j}},
+\]
+
+where \(z_i\) are logits.
+
+Even if one constructs pseudo-probabilities by temperature-scaled softmax,
+
+\[
+P_\tau(c_i\mid I)
+=
+\frac{
+\exp(s_i/\tau)
+}{
+\sum_j \exp(s_j/\tau)
+},
+\]
+
+the resulting values are not automatically calibrated probabilities. Calibration would require empirical validation against a labeled data distribution.
+
+For that reason, Binlytic treats cosine similarity as **evidence**, not probability.
+
+---
+
+## 4. Prototype Bank and Semantic Decision Surface
+
+Suppose there are \(n\) textual category prototypes
+
+\[
+\mathcal{P}
+=
+\{p_1,p_2,\ldots,p_n\}.
+\]
+
+For a normalized input \(\hat{x}\), the raw classifier partitions the unit hypersphere into spherical Voronoi cells
+
+\[
+V_i
+=
+\left\{
+x\in S^{d-1}:
+x^\top p_i
+\geq
+x^\top p_j
+\quad
+\forall j
+\right\}.
+\]
+
+Every possible input embedding belongs to at least one region.
+
+This creates an important problem.
+
+Even if the camera observes an object unrelated to every known waste category, the argmax operation still returns some category:
+
+\[
+\exists i:
+i = \operatorname*{arg\,max}_j s_j.
+\]
+
+Therefore,
+
+\[
+\text{argmax} \neq \text{certainty}.
+\]
+
+A classifier that always returns the maximum score is a **closed-set classifier**. Real-world waste sorting, however, is partially open-set: a user may present an object not adequately represented by the prototype bank.
+
+Binlytic therefore augments the Voronoi partition with an explicit rejection region.
+
+---
+
+## 5. Selective Classification With Abstention
+
+Define a decision function
+
+\[
+g(x)
+:
+S^{d-1}
+\rightarrow
+\mathcal{C}\cup\{\bot\},
+\]
+
+where
+
+\[
+\mathcal{C}
+=
+\{c_1,\ldots,c_n\}
+\]
+
+and \(\bot\) denotes abstention.
+
+Rather than always outputting the top class,
+
+\[
+g(x)
+=
+\begin{cases}
+c_{(1)}, & \text{if all acceptance conditions hold},\\
+\bot, & \text{otherwise}.
+\end{cases}
+\]
+
+The notation \(c_{(1)}\) refers to the category with the highest score.
+
+Let the ordered similarities be
+
+\[
+s_{(1)}
+\geq
+s_{(2)}
+\geq
+\cdots
+\geq
+s_{(n)}.
+\]
+
+Binlytic's decision logic may be described as the intersection of multiple acceptance regions:
+
+\[
+A
+=
+A_{\text{absolute}}
+\cap
+A_{\text{margin}}
+\cap
+A_{\text{consistency}}
+\cap
+A_{\text{temporal}}.
+\]
+
+Only observations lying inside \(A\) are eligible to trigger a physical sorting action.
+
+---
+
+## 6. Gate I: Absolute-Similarity Rejection
+
+Define an absolute similarity threshold
+
+\[
+\tau_s.
+\]
+
+The first acceptance condition is
+
+\[
+s_{(1)} \geq \tau_s.
+\]
+
+If
+
+\[
+s_{(1)} < \tau_s,
+\]
+
+then even the best-matching prototype is insufficiently close to the image embedding.
+
+The gate is therefore
+
+\[
+G_s(x)
+=
+\mathbf{1}
+\left[
+s_{(1)}\geq\tau_s
+\right].
+\]
+
+Geometrically,
+
+\[
+s_{(1)}
+=
+\cos\theta_{(1)}
+\geq \tau_s.
+\]
+
+Since cosine decreases monotonically over \([0,\pi]\),
+
+\[
+\theta_{(1)}
+\leq
+\arccos(\tau_s).
+\]
+
+Thus each prototype has an effective angular acceptance cap.
+
+For prototype \(p_i\),
+
+\[
+C_i(\tau_s)
+=
+\left\{
+x\in S^{d-1}:
+x^\top p_i
+\geq\tau_s
+\right\}.
+\]
+
+The union
+
+\[
+\bigcup_i C_i(\tau_s)
+\]
+
+defines the region in which the system considers an observation sufficiently similar to at least one known semantic concept.
+
+---
+
+## 7. Gate II: Competitive Margin
+
+Absolute similarity alone is insufficient.
+
+Consider
+
+\[
+s_{(1)} = 0.34,
+\qquad
+s_{(2)} = 0.339.
+\]
+
+The first score may exceed the minimum threshold, but the classifier is nearly indifferent between the top two hypotheses.
+
+Define the decision margin
+
+\[
+\Delta
+=
+s_{(1)} - s_{(2)}.
+\]
+
+A second threshold \(\tau_\Delta\) is introduced:
+
+\[
+\Delta \geq \tau_\Delta.
+\]
+
+Hence
+
+\[
+G_\Delta(x)
+=
+\mathbf{1}
+\left[
+s_{(1)}-s_{(2)}
+\geq
+\tau_\Delta
+\right].
+\]
+
+This gate measures **relative distinguishability** rather than absolute semantic fit.
+
+The first two gates therefore answer different mathematical questions:
+
+\[
+G_s:
+\text{“Does the item resemble any known category enough?”}
+\]
+
+and
+
+\[
+G_\Delta:
+\text{“Is the winning category clearly better than the nearest alternative?”}
+\]
+
+The combined visual condition is
+
+\[
+G_{\text{visual}}
+=
+G_sG_\Delta.
+\]
+
+Because the gates are Boolean,
+
+\[
+G_{\text{visual}}=1
+\]
+
+only when both conditions are satisfied.
+
+---
+
+## 8. Margin as Distance From a Decision Boundary
+
+For two prototypes \(p_i\) and \(p_j\), the raw decision boundary occurs where
+
+\[
+x^\top p_i
+=
+x^\top p_j.
+\]
+
+Rearranging gives
+
+\[
+x^\top(p_i-p_j)=0.
+\]
+
+This is a hyperplane passing through the origin in embedding space.
+
+The signed discrimination quantity is
+
+\[
+m_{ij}(x)
+=
+x^\top(p_i-p_j).
+\]
+
+When \(i\) is the leading class and \(j\) is the runner-up,
+
+\[
+m_{ij}(x)
+=
+s_i-s_j
+=
+\Delta.
+\]
+
+Thus the margin gate can be interpreted as requiring the input to lie sufficiently far from the nearest semantic decision boundary.
+
+An input near a boundary is unstable: a small perturbation
+
+\[
+x' = x+\epsilon
+\]
+
+can reverse the class ordering.
+
+Indeed,
+
+\[
+m_{ij}(x+\epsilon)
+=
+m_{ij}(x)
++
+\epsilon^\top(p_i-p_j).
+\]
+
+If the initial margin is tiny, a small \(\epsilon\) may change the sign of \(m_{ij}\).
+
+This gives a geometric rationale for the margin threshold.
+
+---
+
+## 9. Robustness Under Perturbation
+
+Assume an embedding perturbation bounded by
+
+\[
+\|\epsilon\|_2 \leq \rho.
+\]
+
+For classes \(i\) and \(j\),
+
+\[
+m_{ij}(x+\epsilon)
+=
+m_{ij}(x)
++
+\epsilon^\top(p_i-p_j).
+\]
+
+Using Cauchy-Schwarz,
+
+\[
+|\epsilon^\top(p_i-p_j)|
+\leq
+\|\epsilon\|_2
+\|p_i-p_j\|_2.
+\]
+
+Therefore,
+
+\[
+|\epsilon^\top(p_i-p_j)|
+\leq
+\rho
+\|p_i-p_j\|_2.
+\]
+
+A sufficient condition for preserving the ordering between \(i\) and \(j\) is
+
+\[
+m_{ij}(x)
+>
+\rho
+\|p_i-p_j\|_2.
+\]
+
+Thus a larger classification margin provides a greater robustness radius against small variations in lighting, camera position, occlusion, motion blur, or object orientation.
+
+---
+
+## 10. Semantic Conflict Guard
+
+Certain waste decisions depend not only on object identity but also on condition.
+
+For example, the semantic distinction between a clean paper container and a food-contaminated paper container may influence whether it belongs in recycling, compost, or garbage under a local routing policy.
+
+Suppose the model generates scores for two semantically conflicting concepts,
+
+\[
+s_{\text{clean}}
+\quad\text{and}\quad
+s_{\text{greasy}}.
+\]
+
+A conflict exists when both are simultaneously strong while their separation is insufficient.
+
+One possible conflict criterion is
+
+\[
+G_{\text{conflict}}
+=
+\mathbf{1}
+\left[
+\neg
+\left(
+s_{\text{clean}}>\tau_c
+\land
+s_{\text{greasy}}>\tau_g
+\land
+|s_{\text{clean}}-s_{\text{greasy}}|<\eta
+\right)
+\right].
+\]
+
+Here,
+
+- \(\tau_c\) is the minimum evidence for the clean hypothesis,
+- \(\tau_g\) is the minimum evidence for the contaminated hypothesis,
+- \(\eta\) is the maximum tolerated ambiguity gap.
+
+A more general semantic incompatibility graph may be defined as
+
+\[
+\mathcal{G}
+=
+(\mathcal{C},E),
+\]
+
+where
+
+\[
+(c_i,c_j)\in E
+\]
+
+indicates that two concepts represent conflicting physical interpretations.
+
+For each incompatible pair,
+
+\[
+(i,j)\in E,
+\]
+
+define a pairwise ambiguity statistic
+
+\[
+a_{ij}
+=
+\min(s_i,s_j)
+\exp
+\left(
+-\frac{|s_i-s_j|}{\lambda}
+\right).
+\]
+
+A large \(a_{ij}\) indicates strong simultaneous evidence combined with small separation.
+
+The conflict gate can then be generalized as
+
+\[
+G_C
+=
+\mathbf{1}
+\left[
+\max_{(i,j)\in E} a_{ij}
+<
+\tau_C
+\right].
+\]
+
+---
+
+## 11. Temporal Stability Voting
+
+A single video frame is noisy.
+
+Binlytic therefore does not need to treat each image independently. Instead, suppose the classifier observes a sliding temporal window
+
+\[
+W_t
+=
+\{
+I_{t-k+1},
+\ldots,
+I_t
+\}.
+\]
+
+Each frame produces a provisional category
+
+\[
+\hat{c}_{t-r}.
+\]
+
+For a window of length \(k\), define the vote count
+
+\[
+N_i(t)
+=
+\sum_{r=0}^{k-1}
+\mathbf{1}
+[
+\hat{c}_{t-r}=c_i
+].
+\]
+
+The temporal consensus class is
+
+\[
+c_t^*
+=
+\operatorname*{arg\,max}_{c_i}
+N_i(t).
+\]
+
+For the three-frame implementation,
+
+\[
+k=3.
+\]
+
+A two-out-of-three stability condition is
+
+\[
+N_{c_t^*}(t)\geq2.
+\]
+
+Equivalently,
+
+\[
+G_T
+=
+\mathbf{1}
+[
+N_{c_t^*}(t)\geq2
+].
+\]
+
+This acts as a small ensemble over time.
+
+If an individual frame has independent probability \(p\) of returning the correct class, then the probability that a majority of three frames is correct is
+
+\[
+P_{\text{maj}}
+=
+\binom{3}{2}p^2(1-p)
++
+\binom{3}{3}p^3.
+\]
+
+Therefore,
+
+\[
+P_{\text{maj}}
+=
+3p^2(1-p)+p^3
+=
+3p^2-2p^3.
+\]
+
+For example, if
+
+\[
+p=0.8,
+\]
+
+then
+
+\[
+P_{\text{maj}}
+=
+3(0.8)^2
+-
+2(0.8)^3
+=
+0.896.
+\]
+
+Thus, under the independence approximation, temporal majority voting improves a per-frame correctness rate of \(80\%\) to \(89.6\%\).
+
+Real consecutive video frames are correlated, so this equation is an idealized analytical model rather than an empirical guarantee. Nevertheless, it demonstrates why temporal consensus suppresses isolated misclassifications.
+
+---
+
+## 12. Score-Aware Temporal Consensus
+
+The voting mechanism can be generalized.
+
+Let frame \(r\) have reliability weight
+
+\[
+w_r
+=
+\phi
+\left(
+s_{(1)}^{(r)},
+\Delta^{(r)}
+\right),
+\]
+
+where \(\phi\) is monotonically increasing in both top similarity and margin.
+
+A simple form is
+
+\[
+w_r
+=
+\max(0,s_{(1)}^{(r)}-\tau_s)
+\cdot
+\max(0,\Delta^{(r)}-\tau_\Delta).
+\]
+
+Then the weighted class support becomes
+
+\[
+V_i(t)
+=
+\sum_{r=0}^{k-1}
+w_r
+\mathbf{1}
+[
+\hat{c}_{t-r}=c_i
+].
+\]
+
+The selected class is
+
+\[
+c_t^*
+=
+\operatorname*{arg\,max}_i V_i(t).
+\]
+
+This formulation gives stronger frames greater influence while nearly rejected frames contribute almost no support.
+
+---
+
+## 13. Unified Acceptance Function
+
+Define:
+
+\[
+G_s
+=
+\mathbf{1}[s_{(1)}\geq\tau_s],
+\]
+
+\[
+G_\Delta
+=
+\mathbf{1}[s_{(1)}-s_{(2)}\geq\tau_\Delta],
+\]
+
+\[
+G_C
+=
+\mathbf{1}[\text{no semantic contradiction}],
+\]
+
+and
+
+\[
+G_T
+=
+\mathbf{1}[\text{temporal consensus achieved}].
+\]
+
+The complete acceptance variable is
+
+\[
+A_t
+=
+G_s
+G_\Delta
+G_C
+G_T.
+\]
+
+Since each \(G\in\{0,1\}\),
+
+\[
+A_t=1
+\iff
+G_s=G_\Delta=G_C=G_T=1.
+\]
+
+The decision rule is
+
+\[
+D_t
+=
+\begin{cases}
+c_t^*, & A_t=1,\\
+\bot, & A_t=0.
+\end{cases}
+\]
+
+This is a conjunctive safety architecture: failure of any gate blocks autonomous actuation.
+
+---
+
+## 14. Waste-Stream Routing as a Surjective Mapping
+
+The semantic object classes are more granular than the physical waste streams.
+
+Let
+
+\[
+\mathcal{C}
+=
+\{c_1,\ldots,c_n\}
+\]
+
+be semantic categories and let
+
+\[
+\mathcal{B}
+=
+\{
+G,R,C
+\}
+\]
+
+represent garbage, recycling, and compost.
+
+Define a routing map
+
+\[
+R:
+\mathcal{C}
+\rightarrow
+\mathcal{B}.
+\]
+
+For example,
+
+\[
+R(c_{\text{plastic bottle}})
+=
+R,
+\]
+
+\[
+R(c_{\text{banana peel}})
+=
+C,
+\]
+
+\[
+R(c_{\text{chip bag}})
+=
+G.
+\]
+
+Because many semantic classes map to the same physical bin, \(R\) is generally many-to-one.
+
+This separation is valuable because perception and municipal policy are not identical problems.
+
+The visual model attempts to estimate
+
+\[
+\hat{c}
+=
+\operatorname*{arg\,max}_{c}
+P_{\text{semantic}}(c\mid I),
+\]
+
+while routing applies an externally defined policy
+
+\[
+b
+=
+R(\hat{c}).
+\]
+
+Consequently, a municipality can alter its routing policy without retraining the visual encoder, provided the semantic object classes remain sufficiently expressive.
+
+---
+
+## 15. Abstention and Voice-Assisted Fallback
+
+When
+
+\[
+A_t=0,
+\]
+
+Binlytic does not force the maximum-scoring class.
+
+Instead, it enters an abstention state
+
+\[
+D_t=\bot.
+\]
+
+A voice system can then request additional information from the user.
+
+Mathematically, this creates a second observation variable \(q\), derived from user interaction.
+
+The posterior decision may be modeled conceptually as
+
+\[
+P(c\mid I,q)
+\propto
+P(q\mid c,I)
+P(c\mid I).
+\]
+
+Even without implementing a full Bayesian model, the voice response supplies a new source of evidence capable of reducing uncertainty.
+
+The architecture is therefore multimodal in a functional sense:
+
+\[
+\text{visual evidence}
+\rightarrow
+\text{accept}
+\quad\text{or}\quad
+\text{request auxiliary evidence}.
+\]
+
+This differs fundamentally from a classifier that silently chooses a low-confidence answer.
+
+---
+
+## 16. Information-Theoretic Interpretation
+
+Suppose normalized category scores are transformed into a temporary distribution
+
+\[
+q_i
+=
+\frac{
+e^{s_i/\tau}
+}{
+\sum_j e^{s_j/\tau}
+}.
+\]
+
+The entropy is
+
+\[
+H(q)
+=
+-\sum_i q_i\log q_i.
+\]
+
+Low entropy corresponds to a sharply concentrated distribution.
+
+High entropy corresponds to diffuse competition among multiple categories.
+
+A possible uncertainty gate is therefore
+
+\[
+G_H
+=
+\mathbf{1}
+[
+H(q)\leq\tau_H
+].
+\]
+
+This gives an alternative mathematical view of the margin gate.
+
+When the top two similarities are nearly equal, probability mass becomes less concentrated and entropy tends to increase.
+
+Thus margin thresholding and entropy thresholding are different approximations to the same deeper objective: rejecting observations with excessive semantic uncertainty.
+
+---
+
+## 17. Energy-Based Open-Set Interpretation
+
+Another formulation uses an energy score
+
+\[
+E(x)
+=
+-\tau
+\log
+\sum_{i=1}^{n}
+\exp
+\left(
+\frac{s_i(x)}{\tau}
+\right).
+\]
+
+The energy summarizes the overall compatibility of an input with the known prototype set.
+
+An observation may be rejected when
+
+\[
+E(x)>\tau_E,
+\]
+
+depending on the chosen sign convention.
+
+This provides a route toward future open-set recognition improvements in which unknown objects are detected not merely through top-score thresholding but through global score structure.
+
+---
+
+## 18. Sequential Decision Interpretation
+
+The full Binlytic process may be viewed as a sequential decision problem.
+
+At time \(t\), the system has state
+
+\[
+z_t
+=
+(
+s_t,
+\Delta_t,
+h_t,
+u_t
+),
+\]
+
+where
+
+- \(s_t\) denotes semantic similarity information,
+- \(\Delta_t\) denotes margin information,
+- \(h_t\) denotes recent prediction history,
+- \(u_t\) denotes semantic conflict indicators.
+
+The action set is
+
+\[
+\mathcal{A}
+=
+\{
+a_G,a_R,a_C,a_Q
+\},
+\]
+
+where \(a_Q\) means query the user.
+
+A rational decision policy is
+
+\[
+\pi(z_t)
+=
+\operatorname*{arg\,min}_{a\in\mathcal{A}}
+\mathbb{E}
+[
+L(a,Y)
+\mid
+z_t
+],
+\]
+
+where \(L\) is a loss function.
+
+A physically incorrect sort may have larger cost than requesting clarification. For example,
+
+\[
+L(a_{\text{wrong}},Y)
+>
+L(a_Q,Y).
+\]
+
+This inequality formally justifies abstention.
+
+If uncertainty is high, asking a question can have lower expected cost than acting.
+
+---
+
+## 19. Cost-Sensitive Classification
+
+Not all errors in waste sorting have equal impact.
+
+Suppose the true waste stream is \(y\) and the selected stream is \(\hat{y}\).
+
+Define a cost matrix
+
+\[
+C
+=
+[C_{ij}],
+\]
+
+where
+
+\[
+C_{ij}
+=
+\text{cost of predicting stream }j
+\text{ when stream }i\text{ is correct}.
+\]
+
+Correct routing satisfies
+
+\[
+C_{ii}=0.
+\]
+
+Cross-contaminating recycling with food waste may be assigned a larger penalty than routing a recyclable object into garbage:
+
+\[
+C_{\text{recycling}\rightarrow\text{compost}}
+\neq
+C_{\text{recycling}\rightarrow\text{garbage}}.
+\]
+
+A cost-sensitive classifier selects
+
+\[
+\hat{y}
+=
+\operatorname*{arg\,min}_j
+\sum_i
+C_{ij}
+P(y=i\mid x).
+\]
+
+This formulation suggests that future Binlytic versions can tune rejection thresholds according to the environmental or operational severity of different failure modes.
+
+---
+
+## 20. Threshold Optimization
+
+The thresholds
+
+\[
+\tau_s,\quad
+\tau_\Delta,\quad
+\tau_C,\quad
+\tau_H
+\]
+
+should not be interpreted as arbitrary constants.
+
+Given a validation set
+
+\[
+\mathcal{D}
+=
+\{(x_k,y_k)\}_{k=1}^{N},
+\]
+
+thresholds can be selected through an optimization objective.
+
+Let
+
+\[
+\operatorname{Err}(\tau)
+\]
+
+denote accepted-classification error and
+
+\[
+\operatorname{Reject}(\tau)
+\]
+
+denote abstention rate.
+
+One objective is
+
+\[
+J(\tau)
+=
+\operatorname{Err}(\tau)
++
+\lambda
+\operatorname{Reject}(\tau).
+\]
+
+Then
+
+\[
+\tau^*
+=
+\operatorname*{arg\,min}_{\tau}
+J(\tau).
+\]
+
+The hyperparameter \(\lambda\) controls the tradeoff between aggressive automation and conservative abstention.
+
+A lower \(\lambda\) makes rejection relatively inexpensive and encourages caution.
+
+A higher \(\lambda\) penalizes excessive fallback queries.
+
+---
+
+## 21. Selective Risk and Coverage
+
+Selective classification provides a particularly useful evaluation framework.
+
+Let
+
+\[
+g(x)\in\{0,1\}
+\]
+
+indicate whether the classifier accepts an input.
+
+Coverage is
+
+\[
+\operatorname{Cov}(g)
+=
+\mathbb{E}[g(X)].
+\]
+
+Empirically,
+
+\[
+\widehat{\operatorname{Cov}}
+=
+\frac{1}{N}
+\sum_{k=1}^{N}
+g(x_k).
+\]
+
+Selective risk is the error rate conditioned on acceptance:
+
+\[
+R_{\text{sel}}
+=
+\frac{
+\mathbb{E}
+[
+\ell(f(X),Y)g(X)
+]
+}{
+\mathbb{E}[g(X)]
+}.
+\]
+
+Empirically,
+
+\[
+\widehat{R}_{\text{sel}}
+=
+\frac{
+\sum_{k=1}^{N}
+\ell(f(x_k),y_k)g(x_k)
+}{
+\sum_{k=1}^{N}g(x_k)
+}.
+\]
+
+This produces a risk-coverage tradeoff.
+
+As thresholds become stricter,
+
+\[
+\text{coverage}\downarrow
+\]
+
+but usually
+
+\[
+\text{selective risk}\downarrow.
+\]
+
+For Binlytic, this tradeoff is directly meaningful: the system can sacrifice some autonomous decisions in exchange for more reliable physical sorting.
+
+---
+
+## 22. Actuation as a State Transition
+
+Once a category is accepted and mapped to a physical stream \(b\), the perception layer sends a command to the embedded controller.
+
+Let the mechanical state be
+
+\[
+m_t
+\in
+\{
+M_0,M_G,M_R,M_C
+\},
+\]
+
+where \(M_0\) is neutral and the remaining states correspond to routing configurations.
+
+The controller performs
+
+\[
+m_{t+1}
+=
+F(m_t,R(D_t)).
+\]
+
+If
+
+\[
+D_t=\bot,
+\]
+
+then
+
+\[
+m_{t+1}=m_t,
+\]
+
+meaning no physical sorting action occurs.
+
+This links epistemic uncertainty directly to mechanical safety.
+
+---
+
+## 23. Sensor-Based Confirmation
+
+After actuation, ultrasonic sensing can provide a second physical observation.
+
+Let
+
+\[
+d_b(t)
+\]
+
+denote measured distance in bin \(b\).
+
+A disposal event may be inferred when
+
+\[
+|d_b(t)-d_b(t-\Delta t)|
+>
+\tau_d,
+\]
+
+or by detecting persistent occupancy changes over a time window.
+
+Define confirmation variable
+
+\[
+Q_b(t)
+=
+\mathbf{1}
+[
+\text{post-actuation sensor evidence supports disposal into }b
+].
+\]
+
+The event record can be represented as
+
+\[
+e_t
+=
+(
+I_t,
+D_t,
+R(D_t),
+s_{(1)},
+\Delta,
+Q_b(t)
+).
+\]
+
+This creates a closed-loop architecture:
+
+\[
+\text{perception}
+\rightarrow
+\text{decision}
+\rightarrow
+\text{actuation}
+\rightarrow
+\text{physical confirmation}.
+\]
+
+---
+
+## 24. End-to-End Mathematical Pipeline
+
+The complete inference process may be compactly written as follows.
+
+### Step 1: Embed image
+
+\[
+x_t
+=
+\frac{f_I(I_t)}
+{\|f_I(I_t)\|_2}.
+\]
+
+### Step 2: Embed prototypes
+
+\[
+p_i
+=
+\frac{f_T(T_i)}
+{\|f_T(T_i)\|_2}.
+\]
+
+### Step 3: Compute similarities
+
+\[
+s_i(t)
+=
+x_t^\top p_i.
+\]
+
+### Step 4: Rank hypotheses
+
+\[
+i_1
+=
+\operatorname*{arg\,max}_i s_i(t),
+\]
+
+\[
+i_2
+=
+\operatorname*{arg\,max}_{i\neq i_1}s_i(t).
+\]
+
+### Step 5: Compute confidence statistics
+
+\[
+s_{\max}
+=
+s_{i_1},
+\]
+
+\[
+\Delta
+=
+s_{i_1}-s_{i_2}.
+\]
+
+### Step 6: Evaluate gates
+
+\[
+A_t
+=
+\mathbf{1}[s_{\max}\geq\tau_s]
+\cdot
+\mathbf{1}[\Delta\geq\tau_\Delta]
+\cdot
+G_C
+\cdot
+G_T.
+\]
+
+### Step 7: Select or abstain
+
+\[
+D_t
+=
+\begin{cases}
+c_{i_1}, & A_t=1,\\
+\bot, & A_t=0.
+\end{cases}
+\]
+
+### Step 8: Route
+
+\[
+b_t
+=
+R(D_t)
+\]
+
+if \(D_t\neq\bot\).
+
+### Step 9: Actuate
+
+\[
+m_{t+1}
+=
+F(m_t,b_t).
+\]
+
+### Step 10: Confirm
+
+\[
+Q_{b_t}(t+\delta)
+=
+\text{sensor confirmation}.
+\]
+
+---
+
+## 25. Matrix Formulation
+
+Let the normalized text prototype matrix be
+
+\[
+P
+=
+\begin{bmatrix}
+p_1^\top\\
+p_2^\top\\
+\vdots\\
+p_n^\top
+\end{bmatrix}
+\in
+\mathbb{R}^{n\times d}.
+\]
+
+For image embedding
+
+\[
+x\in\mathbb{R}^{d},
+\]
+
+all semantic scores are obtained simultaneously:
+
+\[
+s
+=
+Px.
+\]
+
+Equivalently, if prototypes are stored column-wise,
+
+\[
+P_c
+=
+[p_1,p_2,\ldots,p_n]
+\in
+\mathbb{R}^{d\times n},
+\]
+
+then
+
+\[
+s^\top
+=
+x^\top P_c.
+\]
+
+This explains the implementation pattern
+
+```python
+image_features @ text_features.T
+```
+
+when each embedding is stored as a row vector.
+
+If
+
+\[
+X\in\mathbb{R}^{B\times d}
+\]
+
+contains \(B\) image embeddings and
+
+\[
+T\in\mathbb{R}^{n\times d}
+\]
+
+contains text embeddings, then
+
+\[
+S
+=
+XT^\top
+\in
+\mathbb{R}^{B\times n}.
+\]
+
+Every entry
+
+\[
+S_{bi}
+\]
+
+is the cosine similarity between image \(b\) and prototype \(i\), assuming row normalization.
+
+---
+
+## 26. Computational Complexity
+
+Let
+
+- \(d\) = embedding dimension,
+- \(n\) = number of semantic prototypes.
+
+After feature extraction, brute-force prototype comparison requires
+
+\[
+O(nd)
+\]
+
+multiplications per frame.
+
+For approximately \(n\approx30\) prototypes, this term is very small relative to the cost of running the image encoder.
+
+Temporal voting over a constant window \(k=3\) requires
+
+\[
+O(k)
+=
+O(1).
+\]
+
+The rejection gates likewise require constant or linear-in-\(n\) work.
+
+Therefore the dominant computational component is the neural feature extraction
+
+\[
+f_I(I),
+\]
+
+not the mathematical decision layer.
+
+---
+
+## 27. Failure Modes
+
+The mathematical model identifies several distinct failure modes.
+
+### 27.1 Unknown-object failure
+
+\[
+\max_i s_i
+\]
+
+is low.
+
+**Response:** absolute-similarity rejection.
+
+### 27.2 Boundary ambiguity
+
+\[
+s_{(1)}-s_{(2)}
+\]
+
+is small.
+
+**Response:** margin rejection.
+
+### 27.3 Semantic contradiction
+
+Two incompatible hypotheses receive simultaneously strong support.
+
+**Response:** conflict guard.
+
+### 27.4 Temporal instability
+
+\[
+\hat c_{t-2},
+\hat c_{t-1},
+\hat c_t
+\]
+
+do not achieve consensus.
+
+**Response:** temporal rejection.
+
+### 27.5 Policy ambiguity
+
+The semantic object is identified but its proper stream depends on local waste rules.
+
+**Response:** external routing policy \(R\).
+
+### 27.6 Persistent uncertainty
+
+Visual information is insufficient after all gates.
+
+**Response:** abstain and query the user.
+
+This decomposition makes failure observable rather than hiding all uncertainty inside one score.
+
+---
+
+## 28. Why the Architecture Is More Than “AI Picks a Bin”
+
+A simplistic formulation would be
+
+\[
+\boxed{
+\text{image}
+\rightarrow
+\operatorname{argmax}
+\rightarrow
+\text{servo}
+}
+\]
+
+Binlytic instead approximates
+
+\[
+\boxed{
+I_t
+\rightarrow
+f_I
+\rightarrow
+\text{latent geometry}
+\rightarrow
+\text{prototype comparison}
+\rightarrow
+\text{absolute rejection}
+\rightarrow
+\text{margin rejection}
+\rightarrow
+\text{semantic consistency}
+\rightarrow
+\text{temporal consensus}
+\rightarrow
+\text{policy mapping}
+\rightarrow
+\begin{cases}
+\text{actuation},\\
+\text{abstention / voice query}
+\end{cases}
+\rightarrow
+\text{sensor confirmation}
+}
+\]
+
+The important engineering principle is that uncertainty is treated as a first-class state.
+
+The system explicitly permits
+
+\[
+\text{“I do not have enough evidence to act.”}
+\]
+
+That property is mathematically represented by the abstention symbol
+
+\[
+\bot.
+\]
+
+---
+
+## 29. Future Mathematical Extensions
+
+Several extensions follow naturally from the framework.
+
+### 29.1 Adaptive prototype ensembles
+
+Represent category \(c_i\) with multiple textual prompts
+
+\[
+p_{i1},p_{i2},\ldots,p_{im}.
+\]
+
+Then define
+
+\[
+s_i
+=
+\frac{1}{m}
+\sum_{j=1}^{m}
+x^\top p_{ij},
+\]
+
+or
+
+\[
+s_i
+=
+\max_j x^\top p_{ij}.
+\]
+
+This reduces dependence on a single phrase.
+
+### 29.2 Learned calibration
+
+Fit a temperature \(T\) on a validation set:
+
+\[
+P(c_i\mid x)
+=
+\frac{
+e^{s_i/T}
+}{
+\sum_j e^{s_j/T}
+}.
+\]
+
+Choose \(T\) to minimize negative log-likelihood.
+
+### 29.3 Bayesian evidence fusion
+
+Combine vision, voice, sensor, and contextual evidence:
+
+\[
+P(c\mid I,q,z)
+\propto
+P(I\mid c)
+P(q\mid c)
+P(z\mid c)
+P(c).
+\]
+
+### 29.4 Context-dependent priors
+
+If location \(L\) changes the prevalence of waste classes,
+
+\[
+P(c\mid I,L)
+\propto
+P(I\mid c,L)
+P(c\mid L).
+\]
+
+A cafeteria and an office building should not necessarily use the same prior distribution.
+
+### 29.5 Online uncertainty adaptation
+
+Thresholds may be adapted dynamically:
+
+\[
+\tau_s(t+1)
+=
+\tau_s(t)
++
+\alpha e_t,
+\]
+
+where \(e_t\) measures recent observed classification error or confirmation disagreement.
+
+---
+
+## 30. Conclusion
+
+The Binlytic AI perception system can be formalized as a selective, uncertainty-aware nearest-prototype classifier operating in a normalized multimodal embedding space.
+
+The primary classification quantity is cosine similarity,
+
+\[
+s_i
+=
+\frac{x^\top p_i}
+{\|x\|\|p_i\|},
+\]
+
+which is a geometric measure of latent alignment rather than a direct probability.
+
+The raw winner
+
+\[
+\operatorname*{arg\,max}_i s_i
+\]
+
+is therefore not automatically trusted. Instead, autonomous sorting requires the conjunction of multiple conditions:
+
+\[
+A_t
+=
+G_s
+G_\Delta
+G_C
+G_T.
+\]
+
+These enforce adequate semantic fit, sufficient separation from competing classes, absence of semantic contradictions, and temporal stability.
+
+If any gate fails,
+
+\[
+A_t=0,
+\]
+
+the system abstains:
+
+\[
+D_t=\bot.
+\]
+
+This rejection mechanism converts uncertainty from an uncontrolled source of physical error into an explicit system state that can trigger a voice-assisted clarification path.
+
+The architecture therefore combines ideas from high-dimensional geometry, metric learning, selective classification, margin theory, ensemble methods, information theory, decision theory, cost-sensitive inference, and closed-loop control.
+
+In practical terms, the mathematical objective is not merely to maximize the probability that the classifier produces an answer. It is to maximize the probability that **when Binlytic physically acts, it has sufficient evidence to justify that action**.
+
+---
+
+## Appendix A. Compact Formal Definition
+
+Let
+
+\[
+x
+=
+\frac{f_I(I)}
+{\|f_I(I)\|_2},
+\]
+
+\[
+p_i
+=
+\frac{f_T(T_i)}
+{\|f_T(T_i)\|_2},
+\]
+
+\[
+s_i
+=
+x^\top p_i.
+\]
+
+Let
+
+\[
+i_1=\arg\max_i s_i
+\]
+
+and
+
+\[
+i_2=\arg\max_{i\neq i_1}s_i.
+\]
+
+Define
+
+\[
+\Delta=s_{i_1}-s_{i_2}.
+\]
+
+Then
+
+\[
+A
+=
+\mathbf{1}[s_{i_1}\geq\tau_s]
+\mathbf{1}[\Delta\geq\tau_\Delta]
+G_C
+G_T.
+\]
+
+The semantic decision is
+
+\[
+D(I)
+=
+\begin{cases}
+c_{i_1}, & A=1,\\
+\bot, & A=0.
+\end{cases}
+\]
+
+The physical routing decision is
+
+\[
+B(I)
+=
+\begin{cases}
+R(D(I)), & D(I)\neq\bot,\\
+\text{VOICE\_FALLBACK}, & D(I)=\bot.
+\end{cases}
+\]
+
+This compact expression summarizes the core Binlytic decision architecture.
+
+---
+
+## Appendix B. Symbols
+
+| Symbol | Meaning |
+|---|---|
+| \(I_t\) | Image observed at time \(t\) |
+| \(f_I\) | Image encoder |
+| \(f_T\) | Text encoder |
+| \(x_t\) | Image embedding |
+| \(p_i\) | Text/category prototype |
+| \(d\) | Embedding dimension |
+| \(s_i\) | Cosine similarity to category \(i\) |
+| \(s_{(1)}\) | Highest similarity |
+| \(s_{(2)}\) | Second-highest similarity |
+| \(\Delta\) | Top-two similarity margin |
+| \(\tau_s\) | Minimum similarity threshold |
+| \(\tau_\Delta\) | Minimum margin threshold |
+| \(G_s\) | Absolute-similarity gate |
+| \(G_\Delta\) | Margin gate |
+| \(G_C\) | Semantic-conflict gate |
+| \(G_T\) | Temporal-consensus gate |
+| \(A_t\) | Overall acceptance variable |
+| \(\bot\) | Abstention |
+| \(R\) | Semantic-category-to-bin routing map |
+| \(Q_b\) | Post-actuation physical confirmation |
+
+---
+
+## Engineering Note
+
+The equations in this document formalize the architecture and its design rationale. Any numerical threshold values used by a particular Binlytic build should be treated as empirically tunable hyperparameters rather than universal constants.
