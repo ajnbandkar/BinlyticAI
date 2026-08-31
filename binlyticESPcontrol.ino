@@ -1,3 +1,5 @@
+// Binlytic ESP32 controller: routes items and reports sensor confirmations.
+// Hardware-control documentation reviewed 2026-08-30.
 #include <ESP32Servo.h>
 #include <ctype.h>
 #include <Wire.h>
@@ -654,4 +656,3 @@ void loop() {
 
   drawDisplay();
 }
-

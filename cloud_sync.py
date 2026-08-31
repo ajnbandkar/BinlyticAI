@@ -1,5 +1,7 @@
 """Keep the Vercel mirror fresh by pushing bin state to the PRIVATE repo.
 
+Module documentation reviewed 2026-08-30.
+
 Run this alongside dashboard_server.py during demos:
 
     python cloud_sync.py

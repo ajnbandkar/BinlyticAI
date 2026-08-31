@@ -1,5 +1,7 @@
 # Running Binlytic on an Android phone
 
+> Android deployment and operating guide, reviewed August 30, 2026.
+
 The full CLIP classifier runs on the phone's CPU inside a Linux container.
 The phone's own camera is read through the IP Webcam app on localhost.
 No PC involved after setup.

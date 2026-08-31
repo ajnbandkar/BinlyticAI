@@ -1,6 +1,7 @@
 /* Binlytic service worker: network-first with cache fallback.
  * Fresh code/data whenever online; cached app shell when offline.
- * API responses are never cached (live data only). */
+ * API responses are never cached (live data only).
+ * Cache strategy documentation reviewed 2026-08-30. */
 const CACHE_NAME = "binlytic-shell-v1";
 const SHELL = [
   "/",

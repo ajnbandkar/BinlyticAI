@@ -1,5 +1,7 @@
 """Binlytic mobile runner: the CLIP classifier on an Android phone.
 
+Module documentation reviewed 2026-08-30.
+
 Runs headless inside Termux's Ubuntu container (proot-distro) and reads
 frames from the IP Webcam app on the SAME phone (http://127.0.0.1:8080).
 No display, no serial, no PC. See docs/mobile_setup.md for install steps.

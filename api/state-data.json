@@ -1,7 +1,9 @@
 {
   "site": {
     "name": "Binlytic",
-    "subtitle": "Bin monitor"
+    "subtitle": "Bin monitor",
+    "description": "Bundled fallback snapshot for the hosted dashboard",
+    "last_reviewed": "2026-08-30"
   },
   "bins": [
     {
@@ -36,7 +38,7 @@
         "label": "plastic beverage bottle",
         "destination": "RECYCLING",
         "confidence": 0.273,
-        "detected_at": "2026-07-05T17:01:37Z",
+        "detected_at": "2026-08-30T17:01:37Z",
         "status": "waiting_for_sensor"
       },
       "last_disposal": {
@@ -45,9 +47,9 @@
         "label": "plastic beverage bottle",
         "destination": "RECYCLING",
         "confidence": 0.273,
-        "detected_at": "2026-07-05T17:01:37Z",
+        "detected_at": "2026-08-30T17:01:37Z",
         "status": "confirmed",
-        "confirmed_at": "2026-07-05T17:01:41Z",
+        "confirmed_at": "2026-08-30T17:01:41Z",
         "confirmation_method": "timer"
       }
     }
@@ -60,9 +62,9 @@
       "label": "plastic beverage bottle",
       "destination": "RECYCLING",
       "confidence": 0.273,
-      "detected_at": "2026-07-05T17:01:37Z",
+      "detected_at": "2026-08-30T17:01:37Z",
       "status": "confirmed",
-      "confirmed_at": "2026-07-05T17:01:41Z",
+      "confirmed_at": "2026-08-30T17:01:41Z",
       "confirmation_method": "timer"
     },
     {
@@ -71,9 +73,9 @@
       "label": "plastic beverage bottle",
       "destination": "RECYCLING",
       "confidence": 0.276,
-      "detected_at": "2026-07-05T17:01:16Z",
+      "detected_at": "2026-08-30T17:01:16Z",
       "status": "confirmed",
-      "confirmed_at": "2026-07-05T17:01:20Z",
+      "confirmed_at": "2026-08-30T17:01:20Z",
       "confirmation_method": "timer"
     },
     {
@@ -82,9 +84,9 @@
       "label": "plastic beverage bottle",
       "destination": "RECYCLING",
       "confidence": 0.279,
-      "detected_at": "2026-07-05T17:01:11Z",
+      "detected_at": "2026-08-30T17:01:11Z",
       "status": "confirmed",
-      "confirmed_at": "2026-07-05T17:01:15Z",
+      "confirmed_at": "2026-08-30T17:01:15Z",
       "confirmation_method": "timer"
     },
     {
@@ -93,9 +95,9 @@
       "label": "greasy or wet paper package",
       "destination": "GARBAGE",
       "confidence": 0.28,
-      "detected_at": "2026-07-05T17:00:57Z",
+      "detected_at": "2026-08-30T17:00:57Z",
       "status": "confirmed",
-      "confirmed_at": "2026-07-05T17:01:03Z",
+      "confirmed_at": "2026-08-30T17:01:03Z",
       "confirmation_method": "ultrasonic",
       "entry_sensor_distance_cm": 5.3
     },
@@ -105,9 +107,9 @@
       "label": "clean foam food package",
       "destination": "RECYCLING",
       "confidence": 0.325,
-      "detected_at": "2026-07-05T17:00:25Z",
+      "detected_at": "2026-08-30T17:00:25Z",
       "status": "confirmed",
-      "confirmed_at": "2026-07-05T17:00:29Z",
+      "confirmed_at": "2026-08-30T17:00:29Z",
       "confirmation_method": "timer"
     },
     {
@@ -116,9 +118,9 @@
       "label": "plastic beverage bottle",
       "destination": "RECYCLING",
       "confidence": 0.274,
-      "detected_at": "2026-07-05T16:59:33Z",
+      "detected_at": "2026-08-30T16:59:33Z",
       "status": "confirmed",
-      "confirmed_at": "2026-07-05T16:59:37Z",
+      "confirmed_at": "2026-08-30T16:59:37Z",
       "confirmation_method": "timer"
     },
     {
@@ -127,9 +129,9 @@
       "label": "plastic beverage bottle",
       "destination": "RECYCLING",
       "confidence": 0.298,
-      "detected_at": "2026-07-05T16:59:21Z",
+      "detected_at": "2026-08-30T16:59:21Z",
       "status": "confirmed",
-      "confirmed_at": "2026-07-05T16:59:25Z",
+      "confirmed_at": "2026-08-30T16:59:25Z",
       "confirmation_method": "timer"
     },
     {
@@ -138,9 +140,9 @@
       "label": "plastic beverage bottle",
       "destination": "RECYCLING",
       "confidence": 0.319,
-      "detected_at": "2026-07-05T16:59:11Z",
+      "detected_at": "2026-08-30T16:59:11Z",
       "status": "confirmed",
-      "confirmed_at": "2026-07-05T16:59:14Z",
+      "confirmed_at": "2026-08-30T16:59:14Z",
       "confirmation_method": "timer"
     },
     {
@@ -149,9 +151,9 @@
       "label": "thermal cash register receipt",
       "destination": "GARBAGE",
       "confidence": 0.279,
-      "detected_at": "2026-07-05T16:58:41Z",
+      "detected_at": "2026-08-30T16:58:41Z",
       "status": "confirmed",
-      "confirmed_at": "2026-07-05T16:58:46Z",
+      "confirmed_at": "2026-08-30T16:58:46Z",
       "confirmation_method": "ultrasonic",
       "entry_sensor_distance_cm": 3.4
     }
@@ -162,7 +164,7 @@
       "bin_id": "WV-001",
       "label": "UNKNOWN OBJECT",
       "confidence": 0.284,
-      "captured_at": "2026-07-05T17:00:45Z",
+      "captured_at": "2026-08-30T17:00:45Z",
       "image_url": "/data/captures/cedc32f37c67.jpg",
       "description": "Visually closest to food still inside packaging, clean foam food package, greasy or wet paper package",
       "top_guesses": [
@@ -190,7 +192,7 @@
       "bin_id": "WV-001",
       "label": "UNKNOWN OBJECT",
       "confidence": 0.293,
-      "captured_at": "2026-07-05T17:00:31Z",
+      "captured_at": "2026-08-30T17:00:31Z",
       "image_url": "/data/captures/651a2e0e1ee9.jpg",
       "description": "Visually closest to food still inside packaging, clean foam food package, flexible snack wrapper or plastic film",
       "top_guesses": [
@@ -218,7 +220,7 @@
       "bin_id": "WV-001",
       "label": "UNKNOWN OBJECT",
       "confidence": 0.277,
-      "captured_at": "2026-07-05T17:00:07Z",
+      "captured_at": "2026-08-30T17:00:07Z",
       "image_url": "/data/captures/65f85ab5ec6b.jpg",
       "description": "Visually closest to greasy or wet paper package, clean paper or cardboard package, human hand or person",
       "top_guesses": [

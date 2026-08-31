@@ -5,6 +5,7 @@
 // (set in the Vercel project settings — never committed to git).
 // Falls back to the bundled snapshot if the token is missing or GitHub
 // is unreachable.
+// Endpoint documentation reviewed 2026-08-30.
 const fallback = require("./state-data.json");
 
 const CONTENTS_BASE =

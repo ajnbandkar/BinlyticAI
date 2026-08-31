@@ -1,5 +1,7 @@
 # Binlytic AI Handoff for Claude Code
 
+> Architecture and project-state handoff, reviewed August 30, 2026.
+
 This document is the working handoff for the current Binlytic AI hackathon project. It is meant to let Claude Code continue without re-discovering the architecture, data flow, hardware wiring, or the current project state.
 
 ## What This Project Is

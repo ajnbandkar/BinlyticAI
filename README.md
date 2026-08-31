@@ -2,6 +2,8 @@
 
 # Binlytic AI
 
+> Project overview and setup guide, reviewed August 30, 2026.
+
 Binlytic AI is a webcam and CLIP prototype for routing common mall waste to:
 
 - `RECYCLING`

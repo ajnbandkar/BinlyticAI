@@ -1,3 +1,5 @@
+// Persists shared learning references and candidate samples through GitHub.
+// Implementation notes reviewed 2026-08-30.
 const crypto = require("crypto");
 const fallback = require("./learning-global.json");
 

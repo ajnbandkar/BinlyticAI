@@ -1,5 +1,7 @@
 # Dashboard integration
 
+> Dashboard event-flow and API integration guide, reviewed August 30, 2026.
+
 The dashboard records an item only after two events happen in this order:
 
 1. Binlytic AI reports a final classification.

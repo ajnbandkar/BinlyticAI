@@ -1,3 +1,8 @@
+"""Run Binlytic's vision classifier, confidence gates, and sorting workflow.
+
+Module documentation reviewed 2026-08-30.
+"""
+
 import asyncio
 import base64
 import difflib

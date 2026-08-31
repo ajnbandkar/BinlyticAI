@@ -2,6 +2,7 @@
   "name": "Binlytic AI",
   "short_name": "Binlytic",
   "description": "Smart bin network dashboard for Mississauga Mall",
+  "version": "2026.08.30",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

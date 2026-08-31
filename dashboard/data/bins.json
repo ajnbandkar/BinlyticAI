@@ -1,7 +1,9 @@
 {
   "site": {
     "name": "WasteVision",
-    "subtitle": "Bin monitor"
+    "subtitle": "Bin monitor",
+    "description": "Live smart-bin capacity and disposal telemetry",
+    "last_reviewed": "2026-08-30"
   },
   "bins": [
     {

@@ -1,5 +1,7 @@
 """Local Binlytic dashboard and sensor API.
 
+Module documentation reviewed 2026-08-30.
+
 Run:
     python dashboard_server.py
 

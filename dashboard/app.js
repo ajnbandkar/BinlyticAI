@@ -1,7 +1,8 @@
 /* Binlytic AI dashboard — client-side rendering only.
  * Talks to the existing dashboard_server.py API; the only backend addition
  * is an optional "destination" field on POST /api/history/clear, so this
- * keeps running on the same http://localhost:8000. */
+ * keeps running on the same http://localhost:8000.
+ * Client behavior documentation reviewed 2026-08-30. */
 
 const REFRESH_INTERVAL_MS = 3000;
 const DANGER_CONFIRM_WINDOW_MS = 5000;

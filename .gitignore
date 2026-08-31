@@ -9,6 +9,7 @@ __pycache__/
 # Remove this rule only after reviewing consent and repository size.
 reference_images/*
 !reference_images/.gitkeep
+!reference_images/README.md
 
 # Camera captures of real objects/people — never publish these.
 dashboard/data/captures/
