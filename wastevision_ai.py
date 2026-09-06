@@ -109,7 +109,7 @@ CONFLICT_MARGIN = float(
     os.getenv("WASTEVISION_CONFLICT_MARGIN", "0.015")
 )
 
-
+#works perfect by karthik and binlytic.com
 BIN_FRIENDLY_NAMES = {
     "RECYCLING": "recycling",
     "COMPOST": "compost",
