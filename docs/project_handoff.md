@@ -1,8 +1,8 @@
-# Binlytic AI Handoff for Claude Code
+# Binlytic AI Project Handoff
 
 > Architecture and project-state handoff, reviewed August 30, 2026.
 
-This document is the working handoff for the current Binlytic AI hackathon project. It is meant to let Claude Code continue without re-discovering the architecture, data flow, hardware wiring, or the current project state.
+This document records the architecture, data flow, hardware wiring, and current project state for future development.
 
 ## What This Project Is
 
@@ -114,7 +114,7 @@ Current behavior:
 - the dashboard stores the image in `dashboard/data/captures/`;
 - repeated similar captures can create learned references in `dashboard/data/learning.json`.
 
-This means Claude should preserve the image-capture and learning files unless the user specifically asks to clear them.
+Preserve the image-capture and learning files unless a reset is specifically requested.
 
 ## Dashboard API And Data Flow
 
@@ -214,7 +214,7 @@ $env:WASTEVISION_CONFLICT_MARGIN = "0.015"
 
 The main file uses these values in `wastevision_ai.py`.
 
-## What Claude Should Be Careful Not To Break
+## Components To Preserve During Development
 
 - Do not rewrite the whole AI pipeline unless the user asks for it.
 - Do not delete `dashboard/data/learning.json` or `dashboard/data/captures/` unless the user explicitly wants a reset.

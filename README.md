@@ -188,6 +188,11 @@ A static, read-only build of the dashboard (sample data, no live
 webcam/Arduino) is deployed on Vercel for anyone to browse without running
 the Python stack locally. See `vercel.json` for the deployment config.
 
+## Contributors
+
+- [@bhuvaneshnallapati](https://github.com/bhuvaneshnallapati)
+- [@ajnbandkar](https://github.com/ajnbandkar)
+
 ## Contributing
 
 This is an open, hackathon-stage project. Issues and PRs are welcome —
